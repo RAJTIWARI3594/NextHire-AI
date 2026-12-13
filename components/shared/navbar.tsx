@@ -15,7 +15,7 @@ import { cn } from "@/lib/utils";
 import { mainNavItems } from "@/constants/navigation";
 import { useUIStore } from "@/lib/store";
 import { useAuthStore } from "@/lib/store/use-auth-store";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Avatar } from "@/components/ui/avatar";
 
 export function Navbar() {
@@ -79,13 +79,14 @@ export function Navbar() {
           <span className="text-sm font-bold tracking-tight">NEXT HIRE</span>
         </Link>
 
-        <nav className="hidden items-center gap-1 lg:flex">
+        <nav aria-label="Main navigation" className="hidden items-center gap-1 lg:flex">
           {mainNavItems.map((item) => {
-            const isActive = pathname === item.href;
+            const isActive = pathname === item.href || (item.href !== "/" && pathname.startsWith(`${item.href}/`));
             return (
               <Link
                 key={item.href}
                 href={item.href}
+                aria-current={isActive ? "page" : undefined}
                 className={cn(
                   "relative rounded-md px-3 py-1.5 text-xs font-medium transition-colors",
                   isActive
@@ -105,14 +106,13 @@ export function Navbar() {
         <div className="flex items-center gap-2">
           {user ? (
             <>
-              <Link href={getDashboardPath()}>
-                <Button variant="ghost" size="sm" className="gap-1.5 text-xs">
+              <Link href={getDashboardPath()} aria-label="Open workspace" className={buttonVariants({variant:"ghost",size:"sm",className:"gap-1.5 text-xs"})}>
                   <LayoutDashboard className="h-3.5 w-3.5" />
                   <span className="hidden sm:inline">Workspace</span>
-                </Button>
-              </Link>
+                </Link>
               <Link
                 href={getDashboardPath()}
+                aria-label="Your account"
                 className="flex items-center gap-2 pl-1"
               >
                 <Avatar
@@ -135,6 +135,7 @@ export function Navbar() {
                 variant="outline"
                 size="sm"
                 className="gap-1.5 text-xs"
+                aria-label="Log out"
                 onClick={handleLogout}
               >
                 <LogOut className="h-3.5 w-3.5" />
@@ -143,23 +144,17 @@ export function Navbar() {
             </>
           ) : (
             <>
-              <Link href="/recruiter" className="hidden md:inline-flex">
-                <Button variant="ghost" size="sm" className="gap-1.5 text-xs">
+              <Link href="/recruiter" className={cn(buttonVariants({variant:"ghost",size:"sm",className:"gap-1.5 text-xs"}),"hidden md:inline-flex")}>
                   <User className="h-3.5 w-3.5" />
                   <span>For Recruiters</span>
-                </Button>
-              </Link>
-              <Link href="/login">
-                <Button variant="outline" size="sm" className="gap-1.5 text-xs">
+                </Link>
+              <Link href="/login" className={buttonVariants({variant:"outline",size:"sm",className:"gap-1.5 text-xs"})}>
                   <LogIn className="h-3.5 w-3.5" />
                   Login
-                </Button>
-              </Link>
-              <Link href="/signup">
-                <Button size="sm" className="gap-1.5 text-xs font-semibold">
+                </Link>
+              <Link href="/signup" className={buttonVariants({size:"sm",className:"gap-1.5 text-xs font-semibold"})}>
                   Get Started <ArrowRight className="h-3.5 w-3.5" />
-                </Button>
-              </Link>
+                </Link>
             </>
           )}
 
