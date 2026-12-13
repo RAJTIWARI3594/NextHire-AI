@@ -38,18 +38,28 @@ import { Skeleton } from "@/components/ui/skeleton";
 export default function StudentDashboardPage() {
   const { user, profile } = useAuthStore();
   const [data, setData] = useState<any>(null);
-  const [isLoading, setIsLoading] = useState(true);
+  const [isLoading, setIsLoading] = useState(false);
+  const [loadError, setLoadError] = useState(false);
 
   useEffect(() => {
-    async function loadData() {
-      if (user?.id) {
-        setIsLoading(true);
-        const res = await fetchStudentDashboardData(user.id);
-        setData(res);
-        setIsLoading(false);
-      }
+    let active = true;
+    setData(null);
+    setLoadError(false);
+    if (!user?.id) {
+      setIsLoading(false);
+      return;
     }
-    loadData();
+    setIsLoading(true);
+    fetchStudentDashboardData(user.id)
+      .then((result) => {
+        if (active) {
+          setData(result);
+          setLoadError(!result);
+        }
+      })
+      .catch(() => { if (active) setLoadError(true); })
+      .finally(() => { if (active) setIsLoading(false); });
+    return () => { active = false; };
   }, [user?.id]);
 
   const studentName =
@@ -57,17 +67,7 @@ export default function StudentDashboardPage() {
     user?.user_metadata?.full_name ||
     (user?.email || "").split("@")[0] ||
     "Student";
-  const metrics = data?.metrics || {
-    profileCompletion: 85,
-    atsScore: 88,
-    totalApplications: 12,
-    interviewInvitations: 3,
-    codingStreak: 5,
-    coinsEarned: 350,
-    leaderboardRank: 14,
-    savedJobsCount: 4,
-    unreadNotificationsCount: 2,
-  };
+  const metrics = data?.metrics;
 
   return (
     <div className="mx-auto max-w-7xl space-y-8 p-4 sm:p-8">
@@ -82,15 +82,14 @@ export default function StudentDashboardPage() {
             <Badge variant="default">Student Workspace</Badge>
             <Badge variant="success">
               <Sparkles className="mr-1 h-3 w-3" /> ATS Score:{" "}
-              {metrics.atsScore}/100
+              {data?.studentProfile?.ats_score != null ? `${data.studentProfile.ats_score}/100` : "Not assessed"}
             </Badge>
           </div>
           <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">
             Welcome back, {studentName}
           </h1>
           <p className="max-w-xl text-sm text-muted-foreground">
-            Your ATS resume is optimized. 4 tech recruiters viewed your
-            candidate profile this week.
+            Build your profile, explore opportunities, and prepare for your next interview.
           </p>
         </div>
 
@@ -108,6 +107,9 @@ export default function StudentDashboardPage() {
         </div>
       </motion.div>
 
+      {isLoading && <p role="status" className="text-sm text-muted-foreground">Loading your career metrics…</p>}
+      {loadError && <p role="alert" className="text-sm text-muted-foreground">Your dashboard data is unavailable right now.</p>}
+      {!user && <p className="text-sm text-muted-foreground">You are exploring as a guest. <Link href="/login" className="text-primary underline">Sign in</Link> to see personal metrics.</p>}
       {/* Metrics Cards */}
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
         <Card>
@@ -116,12 +118,12 @@ export default function StudentDashboardPage() {
               Profile Completion
             </span>
             <div className="mt-1.5 text-2xl font-bold text-primary">
-              {metrics.profileCompletion}%
+              {metrics ? `${metrics.profileCompletion}%` : "—"}
             </div>
             <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-muted">
               <div
                 className="h-full rounded-full bg-primary transition-all"
-                style={{ width: `${metrics.profileCompletion}%` }}
+                style={{ width: `${metrics?.profileCompletion ?? 0}%` }}
               />
             </div>
           </CardHeader>
@@ -136,7 +138,7 @@ export default function StudentDashboardPage() {
               {metrics.atsScore}/100
             </div>
             <p className="mt-1 text-[10px] font-medium text-emerald-500">
-              Top 10% Match
+              Resume assessment
             </p>
           </CardHeader>
         </Card>
@@ -147,7 +149,7 @@ export default function StudentDashboardPage() {
               Applications
             </span>
             <div className="mt-1.5 text-2xl font-bold">
-              {metrics.totalApplications}
+              {metrics?.totalApplications ?? "—"}
             </div>
             <p className="mt-1 text-[10px] text-muted-foreground">
               Active Pipeline
@@ -161,7 +163,7 @@ export default function StudentDashboardPage() {
               Interviews
             </span>
             <div className="mt-1.5 text-2xl font-bold text-emerald-500">
-              {metrics.interviewInvitations}
+              {metrics?.interviewInvitations ?? "—"}
             </div>
             <p className="mt-1 text-[10px] font-medium text-emerald-500">
               Invitations Active
@@ -175,10 +177,10 @@ export default function StudentDashboardPage() {
               <Flame className="h-3 w-3 text-amber-500" /> Streak
             </span>
             <div className="mt-1.5 text-2xl font-bold text-amber-500">
-              {metrics.codingStreak} Days
+              Not tracked
             </div>
             <p className="mt-1 text-[10px] text-muted-foreground">
-              Keep it going!
+              Practice regularly
             </p>
           </CardHeader>
         </Card>
@@ -237,11 +239,7 @@ export default function StudentDashboardPage() {
 
           <div className="space-y-4">
             {[
-              { label: "Resume Complete", value: "90%", width: "90%" },
-              { label: "Profile Details", value: "85%", width: "85%" },
-              { label: "Verified Skills", value: "75%", width: "75%" },
-              { label: "Coding Challenges", value: "80%", width: "80%" },
-              { label: "AI Interview Readiness", value: "92%", width: "92%" },
+              { label: "Profile Details", value: metrics ? `${metrics.profileCompletion}%` : "Not available", width: `${metrics?.profileCompletion ?? 0}%` },
             ].map((item, i) => (
               <div key={item.label} className="space-y-1.5">
                 <div className="flex justify-between text-xs font-medium">
@@ -275,49 +273,7 @@ export default function StudentDashboardPage() {
           </div>
 
           <div className="space-y-3.5">
-            {[
-              {
-                title: "Applied for Frontend Engineer at Vercel Partner Labs",
-                time: "2 hours ago",
-                icon: Briefcase,
-              },
-              {
-                title:
-                  "Completed AI Mock Interview: React 19 & Next.js Architecture (Score 8.8/10)",
-                time: "Yesterday",
-                icon: Bot,
-              },
-              {
-                title: "Solved 3 Medium Coding Questions on Data Structures",
-                time: "2 days ago",
-                icon: Code2,
-              },
-              {
-                title: "Earned 'ATS Resume Pro' Achievement Badge",
-                time: "3 days ago",
-                icon: Award,
-              },
-            ].map((activity) => {
-              const Icon = activity.icon;
-              return (
-                <div
-                  key={activity.title}
-                  className="flex items-start gap-3 text-xs"
-                >
-                  <div className="mt-0.5 shrink-0 rounded-lg bg-primary/10 p-2 text-primary">
-                    <Icon className="h-4 w-4" />
-                  </div>
-                  <div>
-                    <p className="font-medium text-foreground">
-                      {activity.title}
-                    </p>
-                    <p className="mt-0.5 text-[11px] text-muted-foreground">
-                      {activity.time}
-                    </p>
-                  </div>
-                </div>
-              );
-            })}
+            <p className="text-sm text-muted-foreground">Activity history is not available yet. View your notifications for updates.</p>
           </div>
         </Card>
       </div>
