@@ -37,9 +37,19 @@ export function Navbar() {
     return "/dashboard";
   };
 
+  const [logoutError, setLogoutError] = React.useState(false);
+  const [loggingOut, setLoggingOut] = React.useState(false);
   const handleLogout = async () => {
-    await signOutStore();
-    router.replace("/login");
+    setLogoutError(false);
+    setLoggingOut(true);
+    try {
+      await signOutStore();
+      router.replace("/login");
+    } catch {
+      setLogoutError(true);
+    } finally {
+      setLoggingOut(false);
+    }
   };
 
   if (pathname === "/login" || pathname.startsWith("/signup")) {
@@ -136,6 +146,7 @@ export function Navbar() {
                 size="sm"
                 className="gap-1.5 text-xs"
                 aria-label="Log out"
+                isLoading={loggingOut}
                 onClick={handleLogout}
               >
                 <LogOut className="h-3.5 w-3.5" />
@@ -169,6 +180,7 @@ export function Navbar() {
           </Button>
         </div>
       </div>
+      {logoutError && <p role="alert" className="container px-4 pb-2 text-sm text-muted-foreground">Unable to sign out. Please try again.</p>}
     </header>
   );
 }
