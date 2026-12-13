@@ -7,37 +7,26 @@ import {
   FileText,
   Bot,
   Code2,
-  Trophy,
   Briefcase,
   Sparkles,
-  ArrowUpRight,
   Target,
   Clock,
   CheckCircle2,
-  Bookmark,
-  Bell,
-  Coins,
   Zap,
   Flame,
-  Award,
-  Video,
 } from "lucide-react";
 import {
   Card,
   CardHeader,
-  CardTitle,
-  CardDescription,
-  CardContent,
 } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
+import { buttonVariants } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { useAuthStore } from "@/lib/store/use-auth-store";
 import { fetchStudentDashboardData } from "@/services/student-dashboard-service";
-import { Skeleton } from "@/components/ui/skeleton";
 
 export default function StudentDashboardPage() {
   const { user, profile } = useAuthStore();
-  const [data, setData] = useState<any>(null);
+  const [data, setData] = useState<Awaited<ReturnType<typeof fetchStudentDashboardData>>>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [loadError, setLoadError] = useState(false);
 
@@ -94,16 +83,8 @@ export default function StudentDashboardPage() {
         </div>
 
         <div className="flex flex-wrap gap-2">
-          <Link href="/dashboard/profile">
-            <Button variant="outline" size="sm">
-              Edit Profile
-            </Button>
-          </Link>
-          <Link href="/dashboard/ai-interview">
-            <Button size="sm" className="gap-1.5">
-              <Bot className="h-4 w-4" /> Start AI Interview
-            </Button>
-          </Link>
+          <Link href="/dashboard/profile" className={buttonVariants({ variant: "outline", size: "sm" })}>Edit Profile</Link>
+          <Link href="/dashboard/ai-interview" className={buttonVariants({ size: "sm", className: "gap-1.5" })}><Bot className="h-4 w-4" aria-hidden="true" /> Start AI Interview</Link>
         </div>
       </motion.div>
 
@@ -135,7 +116,7 @@ export default function StudentDashboardPage() {
               ATS Score
             </span>
             <div className="mt-1.5 text-2xl font-bold text-primary">
-              {metrics.atsScore}/100
+              {data?.studentProfile?.ats_score != null ? `${data.studentProfile.ats_score}/100` : "—"}
             </div>
             <p className="mt-1 text-[10px] font-medium text-emerald-500">
               Resume assessment
