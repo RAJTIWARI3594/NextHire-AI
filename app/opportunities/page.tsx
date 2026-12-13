@@ -15,6 +15,10 @@ import type { ExternalJobListing } from "@/types/external-jobs";
 export default function PublicOpportunitiesPage() {
   const [jobs, setJobs] = useState<ExternalJobListing[]>([]);
   const [query, setQuery] = useState("");
+  const [employmentType, setEmploymentType] = useState("");
+  const [experience, setExperience] = useState("");
+  const employmentTypes = useMemo(() => Array.from(new Set(jobs.map(job => job.employmentType))).sort(), [jobs]);
+  const experienceLevels = useMemo(() => Array.from(new Set(jobs.map(job => job.experienceLevel))).sort(), [jobs]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
@@ -37,8 +41,9 @@ export default function PublicOpportunitiesPage() {
 
   const filteredJobs = useMemo(() => {
     const value = query.trim().toLowerCase();
-    if (!value) return jobs;
     return jobs.filter((job) =>
+      (!employmentType || job.employmentType === employmentType) &&
+      (!experience || job.experienceLevel === experience) &&
       [
         job.title,
         job.companyName,
@@ -50,10 +55,10 @@ export default function PublicOpportunitiesPage() {
         .toLowerCase()
         .includes(value)
     );
-  }, [jobs, query]);
+  }, [jobs, query, employmentType, experience]);
 
   return (
-    <main className="min-h-screen bg-[#080B12] text-foreground">
+    <div className="min-h-screen bg-[#080B12] text-foreground">
       <section className="border-b border-border/60 bg-gradient-to-br from-primary/10 via-background to-background">
         <div className="mx-auto max-w-6xl px-4 py-14 sm:px-8">
           <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-primary/20 bg-primary/10 px-3 py-1 text-xs font-semibold text-primary">
@@ -69,7 +74,7 @@ export default function PublicOpportunitiesPage() {
             NextHire does not collect or submit your application.
           </p>
           <div className="mt-7 max-w-2xl">
-            <div className="flex items-center gap-3 rounded-xl border border-border bg-card px-4 py-3">
+            <div className="flex items-center gap-3 rounded-xl border border-border bg-card px-4 py-3 focus-within:ring-2 focus-within:ring-primary">
               <Search className="h-4 w-4 text-muted-foreground" />
               <input
                 value={query}
@@ -80,8 +85,25 @@ export default function PublicOpportunitiesPage() {
               />
             </div>
           </div>
-          <div className="mt-4 flex flex-wrap gap-4 text-xs text-muted-foreground">
-            <span>{jobs.length} listed opportunities</span>
+          <div className="mt-4 flex flex-wrap items-end gap-3">
+            <label className="flex flex-col gap-1 text-xs text-muted-foreground">
+              Employment type
+              <select value={employmentType} onChange={event => setEmploymentType(event.target.value)} className="rounded-lg border border-border bg-card px-3 py-2 text-sm text-foreground">
+                <option value="">All types</option>
+                {employmentTypes.map(type => <option key={type} value={type}>{type}</option>)}
+              </select>
+            </label>
+            <label className="flex flex-col gap-1 text-xs text-muted-foreground">
+              Experience level
+              <select value={experience} onChange={event => setExperience(event.target.value)} className="rounded-lg border border-border bg-card px-3 py-2 text-sm text-foreground">
+                <option value="">All levels</option>
+                {experienceLevels.map(level => <option key={level} value={level}>{level}</option>)}
+              </select>
+            </label>
+            <button type="button" onClick={() => {setQuery(""); setEmploymentType(""); setExperience("");}} className="rounded-lg px-3 py-2 text-sm text-primary hover:underline">Clear filters</button>
+          </div>
+          <div aria-live="polite" className="mt-4 flex flex-wrap gap-4 text-xs text-muted-foreground">
+            <span>{loading ? "Loading opportunities…" : `${filteredJobs.length} of ${jobs.length} opportunities`}</span>
             <span>•</span>
             <span>Applications handled by employers</span>
           </div>
@@ -102,7 +124,7 @@ export default function PublicOpportunitiesPage() {
             <BriefcaseBusiness className="mx-auto h-8 w-8 text-muted-foreground" />
             <h2 className="mt-3 text-lg font-semibold">No matching jobs</h2>
             <p className="mt-1 text-sm text-muted-foreground">
-              Try another keyword. New employer listings will appear here after verification.
+              Try another keyword or clear your filters. New employer listings will appear here after verification.
             </p>
           </div>
         ) : (
@@ -203,6 +225,6 @@ export default function PublicOpportunitiesPage() {
           for the latest eligibility, availability and deadlines before applying.
         </p>
       </section>
-    </main>
+    </div>
   );
 }

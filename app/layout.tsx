@@ -73,9 +73,15 @@ export default function RootLayout({
         className={`${fontJakarta.variable} flex min-h-screen flex-col bg-[#080B12] font-sans text-foreground antialiased`}
       >
         <RootProvider>
+          <a
+            href="#main-content"
+            className="sr-only z-[100] rounded-md bg-white px-4 py-3 font-semibold text-slate-900 focus:not-sr-only focus:fixed focus:left-4 focus:top-4"
+          >
+            Skip to main content
+          </a>
           <Navbar />
           <Sidebar />
-          <main className="flex-1 pb-16 lg:pb-0">{children}</main>
+          <main id="main-content" tabIndex={-1} className="flex-1 pb-16 lg:pb-0">{children}</main>
           <Footer />
           <MobileBottomNav />
           <PwaInstaller />
