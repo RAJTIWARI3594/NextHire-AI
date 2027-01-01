@@ -24,14 +24,18 @@ export default function SystemAlertsPage() {
   const [error, setError] = useState<string | null>(null);
   const [filterSeverity, setFilterSeverity] = useState("all");
 
+  const loadAlertData = async () => {
+    const response = await fetch("/api/alerts", { cache: "no-store" });
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.error || "Alerts could not be loaded.");
+    return (data.alerts || []) as SystemAlert[];
+  };
+
   const fetchAlerts = async () => {
     setLoading(true);
     setError(null);
     try {
-      const response = await fetch("/api/alerts", { cache: "no-store" });
-      const data = await response.json();
-      if (!response.ok) throw new Error(data.error || "Alerts could not be loaded.");
-      setAlerts(data.alerts || []);
+      setAlerts(await loadAlertData());
     } catch (loadError: unknown) {
       setError((loadError as Error)?.message || "Alerts could not be loaded.");
     } finally {
@@ -39,7 +43,22 @@ export default function SystemAlertsPage() {
     }
   };
 
-  useEffect(() => { fetchAlerts(); }, []);
+  // Initial load: loading starts true and error starts null, so no
+  // synchronous setters are needed here; results apply after the await.
+  useEffect(() => {
+    let active = true;
+    (async () => {
+      try {
+        const alertsData = await loadAlertData();
+        if (active) setAlerts(alertsData);
+      } catch (loadError: unknown) {
+        if (active) setError((loadError as Error)?.message || "Alerts could not be loaded.");
+      } finally {
+        if (active) setLoading(false);
+      }
+    })();
+    return () => { active = false; };
+  }, []);
 
   const updateAlert = async (alertId: string, status: "acknowledged" | "resolved") => {
     setSaving(true);

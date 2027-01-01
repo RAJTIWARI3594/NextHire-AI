@@ -36,7 +36,22 @@ export default function ContentManagementPage() {
     }
   };
 
-  useEffect(() => { load(); }, []);
+  // Initial load: loading starts true and error starts null, so no
+  // synchronous setters are needed; results apply after the await.
+  useEffect(() => {
+    let active = true;
+    (async () => {
+      try {
+        const announcementsData = await fetchAnnouncements();
+        if (active) setAnnouncements(announcementsData);
+      } catch (loadError: unknown) {
+        if (active) setError((loadError as Error)?.message || "Announcements could not be loaded.");
+      } finally {
+        if (active) setLoading(false);
+      }
+    })();
+    return () => { active = false; };
+  }, []);
 
   const handlePublish = async () => {
     setError(null);

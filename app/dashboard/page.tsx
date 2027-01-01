@@ -30,15 +30,20 @@ export default function StudentDashboardPage() {
   const [isLoading, setIsLoading] = useState(false);
   const [loadError, setLoadError] = useState(false);
 
-  useEffect(() => {
-    let active = true;
+  // Reset derived load state during render when the user changes
+  // (React "adjusting state when a prop changes" pattern); the effect
+  // below only fetches, its setters run after the await settles.
+  const [prevUserId, setPrevUserId] = useState(user?.id);
+  if (user?.id !== prevUserId) {
+    setPrevUserId(user?.id);
     setData(null);
     setLoadError(false);
-    if (!user?.id) {
-      setIsLoading(false);
-      return;
-    }
-    setIsLoading(true);
+    setIsLoading(Boolean(user?.id));
+  }
+
+  useEffect(() => {
+    if (!user?.id) return;
+    let active = true;
     fetchStudentDashboardData(user.id)
       .then((result) => {
         if (active) {

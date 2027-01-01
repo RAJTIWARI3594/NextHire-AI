@@ -29,9 +29,22 @@ export default function JobModerationPage() {
     }
   }, [setJobs]);
 
+  // Initial load: loading starts true and error starts null, so no
+  // synchronous setters are needed; results apply after the await.
   useEffect(() => {
-    loadJobs();
-  }, [loadJobs]);
+    let active = true;
+    (async () => {
+      try {
+        const jobsData = await fetchAdminJobs();
+        if (active) setJobs(jobsData);
+      } catch (loadError: unknown) {
+        if (active) setError((loadError as Error)?.message || "Job listings could not be loaded.");
+      } finally {
+        if (active) setIsLoading(false);
+      }
+    })();
+    return () => { active = false; };
+  }, [setJobs]);
 
   const handleToggle = async (id: string, currentStatus: string) => {
     setError(null);

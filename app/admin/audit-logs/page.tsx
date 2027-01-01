@@ -25,8 +25,21 @@ export default function AuditLogsPage() {
     }
   };
 
+  // Initial load: loading starts true and error starts null, so no
+  // synchronous setters are needed; results apply after the await.
   useEffect(() => {
-    loadLogs();
+    let active = true;
+    (async () => {
+      try {
+        const logsData = await fetchAuditLogs();
+        if (active) setLogs(logsData);
+      } catch (loadError: unknown) {
+        if (active) setError((loadError as Error)?.message || "Audit logs could not be loaded.");
+      } finally {
+        if (active) setLoading(false);
+      }
+    })();
+    return () => { active = false; };
   }, []);
 
   return (

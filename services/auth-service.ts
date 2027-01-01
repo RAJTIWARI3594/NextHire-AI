@@ -117,8 +117,9 @@ export async function signInWithEmail(data: LoginFormData) {
 export async function signInWithOAuth(provider: "google" | "github") {
   if (!isSupabaseConfigured()) {
     ensureDemoAuthAllowed();
-    window.location.href = "/dashboard";
-    return;
+    // Service layer has no router: return the destination and let the
+    // calling client component navigate (router.replace).
+    return "/dashboard";
   }
 
   const supabase = createClient();

@@ -1,8 +1,8 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Eye, EyeOff, LogIn, Mail, Lock, Sparkles } from "lucide-react";
@@ -21,12 +21,21 @@ import { useAuthStore } from "@/lib/store/use-auth-store";
 import { isSupabaseConfigured } from "@/lib/supabase/client";
 import { signInWithEmail, signInWithOAuth } from "@/services/auth-service";
 
+function AuthErrorBanner() {
+  const searchParams = useSearchParams();
+  if (!searchParams.get("error")) return null;
+  return (
+    <div className="mb-4 rounded-md border border-destructive/30 bg-destructive/10 px-3 py-2.5 text-xs text-destructive">
+      Authentication failed. Please try again.
+    </div>
+  );
+}
+
 export default function LoginPage() {
   const router = useRouter();
   const { initializeAuth, setDemoUser, user, role, isInitialized } = useAuthStore();
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [authError, setAuthError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   useEffect(() => {
@@ -34,11 +43,6 @@ export default function LoginPage() {
       initializeAuth();
     }
   }, [initializeAuth, isInitialized]);
-
-  useEffect(() => {
-    const params = new URLSearchParams(window.location.search);
-    if (params.get("error")) setAuthError(params.get("error"));
-  }, []);
 
   useEffect(() => {
     if (user) {
@@ -112,7 +116,8 @@ export default function LoginPage() {
   const handleOAuth = async (provider: "google" | "github") => {
     setError(null);
     try {
-      await signInWithOAuth(provider);
+      const destination = await signInWithOAuth(provider);
+      if (destination) router.replace(destination);
     } catch (err: any) {
       setError(err?.message || "OAuth sign-in failed. Please try again.");
     }
@@ -134,11 +139,9 @@ export default function LoginPage() {
           </p>
         </div>
 
-        {authError && (
-          <div className="mb-4 rounded-md border border-destructive/30 bg-destructive/10 px-3 py-2.5 text-xs text-destructive">
-            Authentication failed. Please try again.
-          </div>
-        )}
+        <Suspense fallback={null}>
+          <AuthErrorBanner />
+        </Suspense>
 
         <Card>
           <CardHeader>

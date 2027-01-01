@@ -11,14 +11,18 @@ export default function BackgroundJobsPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
+  const loadJobData = async () => {
+    const response = await fetch("/api/jobs/worker", { cache: "no-store" });
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.error || "Queue data unavailable.");
+    return (data.jobs || []) as Array<Record<string, unknown>>;
+  };
+
   const fetchJobs = async () => {
     setLoading(true);
     setError(null);
     try {
-      const response = await fetch("/api/jobs/worker", { cache: "no-store" });
-      const data = await response.json();
-      if (!response.ok) throw new Error(data.error || "Queue data unavailable.");
-      setJobs(data.jobs || []);
+      setJobs(await loadJobData());
     } catch (loadError: unknown) {
       setError((loadError as Error)?.message || "Queue data unavailable.");
     } finally {
@@ -26,8 +30,21 @@ export default function BackgroundJobsPage() {
     }
   };
 
+  // Initial load: loading starts true and error starts null, so no
+  // synchronous setters are needed; results apply after the await.
   useEffect(() => {
-    fetchJobs();
+    let active = true;
+    (async () => {
+      try {
+        const jobsData = await loadJobData();
+        if (active) setJobs(jobsData);
+      } catch (loadError: unknown) {
+        if (active) setError((loadError as Error)?.message || "Queue data unavailable.");
+      } finally {
+        if (active) setLoading(false);
+      }
+    })();
+    return () => { active = false; };
   }, []);
 
   return (
