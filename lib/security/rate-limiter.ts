@@ -26,7 +26,7 @@ const memoryStore = new Map<string, RateLimitStoreEntry>();
 /**
  * Clean up expired memory entries periodically
  */
-setInterval(() => {
+const cleanupInterval = setInterval(() => {
   const now = Date.now();
   for (const [key, entry] of memoryStore.entries()) {
     if (now > entry.resetTime) {
@@ -34,6 +34,9 @@ setInterval(() => {
     }
   }
 }, 60 * 1000);
+// Periodic cleanup must not keep the process alive on its own (e.g. in tests
+// or CLI scripts that import this module); unref where the runtime supports it.
+(cleanupInterval as unknown as { unref?: () => void }).unref?.();
 
 export interface RateLimitResult {
   allowed: boolean;
