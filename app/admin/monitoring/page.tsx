@@ -38,19 +38,23 @@ export default function InfrastructureMonitoringPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
+  const loadTelemetryData = async () => {
+    const response = await fetch("/api/monitoring/stats", {
+      cache: "no-store",
+    });
+    if (!response.ok) {
+      const body = await response.json().catch(() => ({}));
+      throw new Error(body.error || "Telemetry could not be loaded.");
+    }
+    const data = await response.json();
+    return data.snapshot as Telemetry;
+  };
+
   const fetchTelemetry = async () => {
     setLoading(true);
     setError(null);
     try {
-      const response = await fetch("/api/monitoring/stats", {
-        cache: "no-store",
-      });
-      if (!response.ok) {
-        const body = await response.json().catch(() => ({}));
-        throw new Error(body.error || "Telemetry could not be loaded.");
-      }
-      const data = await response.json();
-      setSnapshot(data.snapshot as Telemetry);
+      setSnapshot(await loadTelemetryData());
     } catch (loadError: unknown) {
       setError((loadError as Error)?.message || "Telemetry could not be loaded.");
       setSnapshot(null);
@@ -59,8 +63,24 @@ export default function InfrastructureMonitoringPage() {
     }
   };
 
+  // Initial load: loading starts true and error starts null, so no
+  // synchronous setters are needed; results apply after the await.
   useEffect(() => {
-    fetchTelemetry();
+    let active = true;
+    (async () => {
+      try {
+        const snapshotData = await loadTelemetryData();
+        if (active) setSnapshot(snapshotData);
+      } catch (loadError: unknown) {
+        if (active) {
+          setError((loadError as Error)?.message || "Telemetry could not be loaded.");
+          setSnapshot(null);
+        }
+      } finally {
+        if (active) setLoading(false);
+      }
+    })();
+    return () => { active = false; };
   }, []);
 
   const metrics = snapshot

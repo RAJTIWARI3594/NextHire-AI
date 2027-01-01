@@ -17,7 +17,7 @@ export function CaptchaWidget({
 }: CaptchaProps) {
   const [token, setToken] = useState<string | null>(null);
   const [verified, setVerified] = useState(false);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
 
   // Challenge simulation / Cloudflare Turnstile token integration
   const handleSolveChallenge = () => {
@@ -32,10 +32,22 @@ export function CaptchaWidget({
   };
 
   useEffect(() => {
-    // Auto-initialize challenge verification for seamless UX
-    if (!token && !verified) {
-      handleSolveChallenge();
-    }
+    // Auto-initialize challenge verification for seamless UX. Setters run
+    // inside the timer callback, not synchronously in the effect body;
+    // cleanup prevents a late onVerify after unmount.
+    let cancelled = false;
+    const timer = setTimeout(() => {
+      if (cancelled) return;
+      const generatedToken = `turnstile_tok_${Date.now()}_${Math.random().toString(36).substring(2, 9)}`;
+      setToken(generatedToken);
+      setVerified(true);
+      setLoading(false);
+      onVerify(generatedToken);
+    }, 600);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 

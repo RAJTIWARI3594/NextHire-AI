@@ -13,31 +13,32 @@ export function StudentHeader() {
   const pathname = usePathname();
   const { profile, user, studentProfile } = useAuthStore();
   const { notificationsCount } = useStudentStore();
-  const [coinBalance, setCoinBalance] = useState<number | null>(null);
-  const [fetched, setFetched] = useState(false);
+  const [fetchedBalance, setFetchedBalance] = useState<number | null>(null);
+  const [hasFetched, setHasFetched] = useState(false);
+  // Store value wins when present; the fetched fallback only fills the gap.
+  const coinBalance = studentProfile?.coins_balance ?? fetchedBalance;
 
   useEffect(() => {
-    if (studentProfile?.coins_balance != null) {
-      setCoinBalance(studentProfile.coins_balance);
-      setFetched(true);
-    } else if (profile?.id && !fetched) {
-      (async () => {
-        try {
-          const { createClient } = await import("@/lib/supabase/client");
-          const supabase = createClient();
-          const { data } = await supabase
-            .from("student_profiles")
-            .select("coins_balance")
-            .eq("profile_id", profile.id)
-            .maybeSingle();
-          if (data?.coins_balance != null) setCoinBalance(data.coins_balance);
-          setFetched(true);
-        } catch {
-          setFetched(true);
-        }
-      })();
-    }
-  }, [studentProfile, profile, fetched]);
+    if (studentProfile?.coins_balance != null || !profile?.id || hasFetched) return;
+    let active = true;
+    (async () => {
+      try {
+        const { createClient } = await import("@/lib/supabase/client");
+        const supabase = createClient();
+        const { data } = await supabase
+          .from("student_profiles")
+          .select("coins_balance")
+          .eq("profile_id", profile.id)
+          .maybeSingle();
+        if (active && data?.coins_balance != null) setFetchedBalance(data.coins_balance);
+      } catch {
+        // Balance stays null and displays as 0, as before.
+      } finally {
+        if (active) setHasFetched(true);
+      }
+    })();
+    return () => { active = false; };
+  }, [studentProfile, profile, hasFetched]);
   const displayName =
     profile?.full_name ||
     user?.user_metadata?.full_name ||

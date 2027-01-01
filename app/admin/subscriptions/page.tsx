@@ -21,7 +21,22 @@ export default function SubscriptionsManagementPage() {
     finally { setLoading(false); }
   };
 
-  useEffect(() => { load(); }, []);
+  // Initial load: loading starts true and error starts null, so no
+  // synchronous setters are needed; results apply after the await.
+  useEffect(() => {
+    let active = true;
+    (async () => {
+      try {
+        const plansData = await fetchSubscriptionsOverview();
+        if (active) setPlans(plansData);
+      } catch (loadError: unknown) {
+        if (active) setError((loadError as Error)?.message || "Subscription records could not be loaded.");
+      } finally {
+        if (active) setLoading(false);
+      }
+    })();
+    return () => { active = false; };
+  }, []);
 
   return (
     <div className="mx-auto max-w-6xl space-y-6 p-4 sm:p-8">

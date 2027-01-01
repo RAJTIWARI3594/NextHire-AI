@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useRef, useState } from "react";
 import Link from "next/link";
 import {
   FileText,
@@ -43,12 +43,20 @@ export default function ResumeDashboardPage() {
     },
   ]);
 
+  const copyCounterRef = useRef(0);
+
   const handleDuplicate = (id: string) => {
     const target = resumes.find((r) => r.id === id);
     if (target) {
+      copyCounterRef.current += 1;
+      let copyId = `resume-copy-${copyCounterRef.current}`;
+      while (resumes.some((r) => r.id === copyId)) {
+        copyCounterRef.current += 1;
+        copyId = `resume-copy-${copyCounterRef.current}`;
+      }
       const copy = {
         ...target,
-        id: `resume-${Date.now()}`,
+        id: copyId,
         title: `${target.title} (Copy)`,
         updatedAt: "Just now",
       };
