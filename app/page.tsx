@@ -1,30 +1,16 @@
 "use client";
 
-import React, { useState } from "react";
+import React from "react";
 import Link from "next/link";
-import { motion } from "framer-motion";
 import {
   FileText,
   Briefcase,
   Video,
   BookOpen,
   ArrowRight,
-  CheckCircle2,
-  Play,
-  Layers,
-  Sparkles,
-  TrendingUp,
-  UserCheck,
 } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardHeader,
-  CardTitle,
-  CardDescription,
-  CardContent,
-} from "@/components/ui/card";
-import { Modal } from "@/components/ui/modal";
+import { buttonVariants } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 
 const platformFeatures = [
   {
@@ -87,68 +73,42 @@ const howItWorksSteps = [
 ];
 
 export default function HomePage() {
-  const [isDemoModalOpen, setIsDemoModalOpen] = useState(false);
 
   return (
     <div className="flex min-h-screen flex-col bg-[#080B12] text-foreground">
       {/* Hero Section */}
-      <section className="relative overflow-hidden border-b border-border/60 pb-16 pt-20 md:pb-28 md:pt-28">
+      <section className="relative overflow-hidden border-b border-border/60 bg-[radial-gradient(ellipse_at_top,_rgba(99,102,241,0.20),_transparent_65%)] pb-16 pt-20 md:pb-28 md:pt-28">
         <div className="container mx-auto max-w-4xl px-4 text-center sm:px-8">
-          <motion.div
-            initial={{ opacity: 0, y: 12 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.3 }}
+          <div
             className="mb-6 inline-flex items-center gap-2 rounded-full border border-border/80 bg-card px-3.5 py-1 text-xs font-semibold text-muted-foreground"
           >
             <span className="h-1.5 w-1.5 rounded-full bg-primary" />
-            <span>NextHire Career Platform</span>
-          </motion.div>
+            <span>Career tools for students & freshers</span>
+          </div>
 
-          <motion.h1
-            initial={{ opacity: 0, y: 16 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.35, delay: 0.05 }}
+          <h1
             className="mx-auto text-4xl font-extrabold tracking-tight text-foreground sm:text-5xl md:text-6xl"
           >
-            BUILD THE CAREER <br />
-            <span className="text-primary">YOU WANT.</span>
-          </motion.h1>
+            Your first career starts here. <br />
+            <span className="text-primary">Make it count.</span>
+          </h1>
 
-          <motion.p
-            initial={{ opacity: 0, y: 16 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.35, delay: 0.1 }}
+          <p
             className="mx-auto mt-6 max-w-2xl text-sm leading-relaxed text-muted-foreground sm:text-base"
           >
-            Learn the right skills, build a stronger profile, discover relevant
-            jobs, prepare for interviews, and track your career progress all in
-            one place.
-          </motion.p>
+            Explore fresher jobs and internships, build your resume, practice interviews, and follow a learning path — all in one career workspace.
+          </p>
 
-          <motion.div
-            initial={{ opacity: 0, y: 16 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.35, delay: 0.15 }}
+          <div
             className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row"
           >
-            <Link href="/dashboard">
-              <Button
-                size="lg"
-                className="w-full gap-2 px-6 font-semibold sm:w-auto"
-              >
-                Get started <ArrowRight className="h-4 w-4" />
-              </Button>
+            <Link href="/dashboard" className={buttonVariants({ size: "lg", className: "w-full gap-2 px-6 sm:w-auto" })}>
+              Get started <ArrowRight className="h-4 w-4" aria-hidden="true" />
             </Link>
-            <Link href="/opportunities">
-              <Button
-                variant="outline"
-                size="lg"
-                className="w-full gap-2 border-border/80 sm:w-auto"
-              >
-                Browse jobs
-              </Button>
+            <Link href="/opportunities" className={buttonVariants({ variant: "outline", size: "lg", className: "w-full gap-2 sm:w-auto" })}>
+              Browse jobs without signing in
             </Link>
-          </motion.div>
+          </div>
         </div>
       </section>
 
@@ -162,17 +122,17 @@ export default function HomePage() {
             <h2 className="text-2xl font-bold tracking-tight sm:text-3xl">
               HOW NEXTHIRE WORKS
             </h2>
-            <p className="mt-2 text-xs text-muted-foreground sm:text-sm">
+            <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
               A structured step-by-step path to advance your professional
               career.
             </p>
           </div>
 
           <div className="grid grid-cols-1 gap-4 md:grid-cols-5">
-            {howItWorksSteps.map((step, idx) => (
+            {howItWorksSteps.map((step) => (
               <div
                 key={step.step}
-                className="flex flex-col rounded-lg border border-border/80 bg-card p-5 transition-colors hover:border-primary/50"
+                className="flex flex-col rounded-xl border border-border/80 bg-card p-5 transition-colors hover:border-primary/50"
               >
                 <span className="mb-3 text-xs font-bold tracking-wider text-primary">
                   {step.step}
@@ -234,14 +194,11 @@ export default function HomePage() {
             Ready to take the next step in your career?
           </h2>
           <p className="mt-3 text-xs text-muted-foreground sm:text-sm">
-            Join thousands of developers and professionals managing their growth
-            on NextHire.
+            Start building your profile and preparing for your next opportunity at your own pace.
           </p>
           <div className="mt-6 flex justify-center">
-            <Link href="/dashboard">
-              <Button size="lg" className="gap-2 font-semibold">
-                Open Workspace <ArrowRight className="h-4 w-4" />
-              </Button>
+            <Link href="/dashboard" className={buttonVariants({ size: "lg", className: "gap-2 font-semibold" })}>
+              Open Workspace <ArrowRight className="h-4 w-4" aria-hidden="true" />
             </Link>
           </div>
         </div>

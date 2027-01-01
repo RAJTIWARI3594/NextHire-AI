@@ -23,6 +23,9 @@ interface AuthStore {
   setAuthState: (session: any) => Promise<void>;
 }
 
+let initializing = false;
+let authRevision = 0;
+
 export const useAuthStore = create<AuthStore>((set, get) => ({
   user: null,
   profile: null,
@@ -69,6 +72,7 @@ export const useAuthStore = create<AuthStore>((set, get) => ({
   },
 
   setAuthState: async (session: any) => {
+    const revision = ++authRevision;
     if (!session?.user) {
       set({
         user: null,
@@ -82,6 +86,7 @@ export const useAuthStore = create<AuthStore>((set, get) => ({
     const user = session.user;
     try {
       const profileData = await getUserProfile(user.id);
+      if (revision !== authRevision) return;
       set({
         user,
         profile: profileData?.profile || null,
@@ -92,6 +97,7 @@ export const useAuthStore = create<AuthStore>((set, get) => ({
         isLoading: false,
       });
     } catch (err) {
+      if (revision !== authRevision) return;
       console.error("setAuthState error:", err);
       set({
         user,
@@ -105,6 +111,8 @@ export const useAuthStore = create<AuthStore>((set, get) => ({
   },
 
   initializeAuth: async () => {
+    if (initializing || get().isInitialized) return;
+    initializing = true;
     try {
       set({ isLoading: true });
 
@@ -136,16 +144,20 @@ export const useAuthStore = create<AuthStore>((set, get) => ({
       set({ isInitialized: true });
 
       // Listen to Auth State Changes
-      supabase.auth.onAuthStateChange(async (event, newSession) => {
-        await get().setAuthState(newSession);
+      supabase.auth.onAuthStateChange((_event, newSession) => {
+        // Run database lookups outside the auth callback lock.
+        setTimeout(() => { void get().setAuthState(newSession); }, 0);
       });
     } catch (error) {
       console.error("Auth Store Initialization Error:", error);
       set({ isLoading: false, isInitialized: true });
+    } finally {
+      initializing = false;
     }
   },
 
   signOutStore: async () => {
+    authRevision++;
     if (typeof window !== "undefined") {
       localStorage.removeItem("nexthire_demo_user");
     }
@@ -153,9 +165,11 @@ export const useAuthStore = create<AuthStore>((set, get) => ({
     if (isSupabaseConfigured()) {
       try {
         const supabase = createClient();
-        await supabase.auth.signOut();
+        const { error } = await supabase.auth.signOut();
+        if (error) throw error;
       } catch (err) {
         console.warn("Sign out warning:", err);
+        throw err;
       }
     }
 
