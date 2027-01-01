@@ -29,7 +29,7 @@ function getAllowedOrigin(request: NextRequest): string | null {
   return allowed.has(origin) ? origin : null;
 }
 
-export async function middleware(request: NextRequest) {
+export async function proxy(request: NextRequest) {
   const requestId = request.headers.get("x-request-id") || crypto.randomUUID();
   const startTime = Date.now();
   const path = request.nextUrl.pathname;
