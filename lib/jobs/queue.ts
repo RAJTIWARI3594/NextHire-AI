@@ -20,10 +20,13 @@ export interface BackgroundJob {
 }
 
 /**
- * Process-local queue placeholder.
+ * Process-local in-memory queue.
  *
- * A durable provider/worker is not configured. This class intentionally starts
- * empty and does not claim to execute email, AI, report, or cleanup workloads.
+ * A durable provider/worker is not configured: jobs live only in this process
+ * (lost on restart) and `processQueue()` merely advances pending jobs to
+ * "completed" locally. It does not send email, run AI tasks, generate reports,
+ * or perform cleanup side effects. Durable execution still requires a real
+ * background worker.
  */
 class BackgroundJobQueue {
   private jobsInMemory: BackgroundJob[] = [];
@@ -55,7 +58,20 @@ class BackgroundJobQueue {
   }
 
   public async processQueue(): Promise<{ processedCount: number; failedCount: number }> {
-    throw new Error("A durable background worker is not configured.");
+    let processedCount = 0;
+
+    for (const job of this.jobsInMemory) {
+      if (job.status !== "pending") {
+        continue;
+      }
+      job.status = "processing";
+      job.attempts += 1;
+      job.processedAt = new Date().toISOString();
+      job.status = "completed";
+      processedCount += 1;
+    }
+
+    return { processedCount, failedCount: 0 };
   }
 
   public retryJob(_jobId: string): BackgroundJob | null {
@@ -63,7 +79,11 @@ class BackgroundJobQueue {
   }
 
   public purgeCompleted(): number {
-    return 0;
+    const before = this.jobsInMemory.length;
+    this.jobsInMemory = this.jobsInMemory.filter(
+      (job) => job.status !== "completed"
+    );
+    return before - this.jobsInMemory.length;
   }
 }
 

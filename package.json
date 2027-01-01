@@ -11,7 +11,7 @@
     "type-check": "tsc --noEmit",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "test": "node --no-warnings --test --experimental-strip-types",
+    "test": "node --no-warnings --test --experimental-strip-types \"__tests__/**/*.test.ts\"",
     "env:check": "node scripts/env-check.js",
     "health:check": "node scripts/health-check.js",
     "validate": "npm run type-check && npm run lint && npm run format:check",
